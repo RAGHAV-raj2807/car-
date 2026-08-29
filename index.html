@@ -1,0 +1,2525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0,
+               maximum-scale=1.0, user-scalable=no">
+
+<title>Highway Rush</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #10141c;
+    font-family: Arial, Helvetica, sans-serif;
+    touch-action: none;
+}
+
+body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#game {
+    position: relative;
+    width: min(100vw, 520px);
+    height: min(100vh, 820px);
+    overflow: hidden;
+    background: #222;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+}
+
+canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+#hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+#score {
+    position: absolute;
+    top: 18px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: white;
+    font-size: 42px;
+    font-weight: 900;
+    text-shadow:
+        0 3px 0 #000,
+        0 5px 10px rgba(0,0,0,.5);
+}
+
+#speed {
+    position: absolute;
+    top: 70px;
+    left: 15px;
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    text-shadow: 0 2px 4px #000;
+}
+
+#lives {
+    position: absolute;
+    top: 70px;
+    right: 15px;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    text-shadow: 0 2px 4px #000;
+}
+
+.topButton {
+    position: absolute;
+    top: 105px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255,255,255,.9);
+    box-shadow: 0 4px 12px rgba(0,0,0,.3);
+    font-size: 18px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+#sound {
+    right: 14px;
+}
+
+#pause {
+    left: 14px;
+}
+
+.screen {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: rgba(0,0,0,.28);
+}
+
+.hidden {
+    display: none !important;
+}
+
+.panel {
+    width: min(92%, 380px);
+    padding: 30px 25px;
+    text-align: center;
+    border-radius: 25px;
+    background: rgba(255,255,255,.96);
+    box-shadow: 0 25px 60px rgba(0,0,0,.4);
+}
+
+.title {
+    margin: 0;
+    color: #d32f2f;
+    font-size: 48px;
+    font-weight: 1000;
+    text-shadow: 0 3px 0 #ffd5d5;
+}
+
+.subtitle {
+    color: #546e7a;
+    font-weight: bold;
+}
+
+.info {
+    margin: 20px 0;
+    padding: 15px;
+    background: #f1f3f5;
+    border-radius: 14px;
+    color: #455a64;
+    line-height: 1.7;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+button.main {
+    border: none;
+    border-radius: 999px;
+    padding: 15px 30px;
+    min-width: 200px;
+    background: linear-gradient(#ff5252,#c62828);
+    color: white;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #8e1c1c;
+}
+
+button.main:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #8e1c1c;
+}
+
+#touchControls {
+    position: absolute;
+    bottom: 22px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 22px;
+    pointer-events: none;
+}
+
+.touchBtn {
+    width: 78px;
+    height: 78px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255,255,255,.22);
+    border: 2px solid rgba(255,255,255,.6);
+    color: white;
+    font-size: 32px;
+    pointer-events: auto;
+    backdrop-filter: blur(4px);
+}
+
+#pauseOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,.35);
+    color: white;
+    font-size: 44px;
+    font-weight: 1000;
+}
+
+#pauseOverlay.show {
+    display: flex;
+}
+
+@media (min-width: 700px) {
+    #touchControls {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+    #game {
+        width: 100vw;
+        height: 100vh;
+        box-shadow: none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+<canvas id="canvas"></canvas>
+
+<div id="hud">
+
+    <div id="score">0</div>
+
+    <div id="speed">
+        SPEED: 0
+    </div>
+
+    <div id="lives">
+        ❤️❤️❤️
+    </div>
+
+    <button
+        id="pause"
+        class="topButton">
+        ❚❚
+    </button>
+
+    <button
+        id="sound"
+        class="topButton">
+        🔊
+    </button>
+
+</div>
+
+
+<div id="pauseOverlay">
+    PAUSED
+</div>
+
+
+<div id="touchControls">
+
+    <button
+        id="leftBtn"
+        class="touchBtn">
+        ◀
+    </button>
+
+    <button
+        id="rightBtn"
+        class="touchBtn">
+        ▶
+    </button>
+
+</div>
+
+
+<!-- START -->
+
+<div id="startScreen" class="screen">
+
+    <div class="panel">
+
+        <h1 class="title">
+            HIGHWAY RUSH
+        </h1>
+
+        <p class="subtitle">
+            🚘 Ultimate Traffic Challenge
+        </p>
+
+        <div class="info">
+            🕹️ <b>Controls</b><br>
+            ← → or A / D to steer<br>
+            Mobile: use the buttons<br><br>
+
+            Avoid traffic and survive as long as possible!
+        </div>
+
+        <button
+            id="start"
+            class="main">
+            START ENGINE
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- GAME OVER -->
+
+<div id="gameOver" class="screen hidden">
+
+    <div class="panel">
+
+        <h1 class="title">
+            CRASHED!
+        </h1>
+
+        <p>
+            Final Score
+        </p>
+
+        <h2
+            id="finalScore"
+            style="font-size:42px;margin:5px">
+            0
+        </h2>
+
+        <p>
+            Best Score:
+            <b id="bestScore">0</b>
+        </p>
+
+        <button
+            id="restart"
+            class="main">
+            DRIVE AGAIN
+        </button>
+
+    </div>
+
+</div>
+
+</div>
+
+
+<script>
+"use strict";
+
+/* ==========================================================
+   CONFIGURATION
+========================================================== */
+
+const CONFIG = {
+
+    roadWidth: 300,
+
+    carWidth: 42,
+
+    carHeight: 76,
+
+    playerAcceleration: 900,
+
+    playerMaxSpeed: 460,
+
+    steering: 390,
+
+    enemyMinSpeed: 150,
+
+    enemyMaxSpeed: 260,
+
+    spawnInterval: 0.9,
+
+    laneCount: 3,
+
+    roadStripeHeight: 40,
+
+    roadStripeGap: 45,
+
+    maxParticles: 180
+
+};
+
+
+/* ==========================================================
+   CANVAS
+========================================================== */
+
+const canvas =
+    document.getElementById("canvas");
+
+const ctx =
+    canvas.getContext("2d");
+
+const game =
+    document.getElementById("game");
+
+let W = 520;
+let H = 820;
+let DPR = 1;
+
+
+function resize() {
+
+    const rect =
+        game.getBoundingClientRect();
+
+    W = rect.width;
+    H = rect.height;
+
+    DPR =
+        Math.min(
+            window.devicePixelRatio || 1,
+            2
+        );
+
+    canvas.width =
+        W * DPR;
+
+    canvas.height =
+        H * DPR;
+
+    ctx.setTransform(
+        DPR,
+        0,
+        0,
+        DPR,
+        0,
+        0
+    );
+
+}
+
+window.addEventListener(
+    "resize",
+    resize
+);
+
+resize();
+
+
+/* ==========================================================
+   GAME STATE
+========================================================== */
+
+const STATE = {
+    START: 0,
+    PLAYING: 1,
+    GAMEOVER: 2
+};
+
+let state =
+    STATE.START;
+
+let paused = false;
+
+let score = 0;
+
+let best =
+    Number(
+        localStorage.getItem(
+            "highwayRushBest"
+        ) || 0
+    );
+
+let lives = 3;
+
+let roadOffset = 0;
+
+let spawnTimer = 0;
+
+let shake = 0;
+
+let lastTime =
+    performance.now();
+
+
+/* ==========================================================
+   PLAYER
+========================================================== */
+
+const player = {
+
+    x: 0,
+
+    y: 0,
+
+    vx: 0,
+
+    speed: 0,
+
+    reset() {
+
+        this.x =
+            W / 2;
+
+        this.y =
+            H - 155;
+
+        this.vx = 0;
+
+        this.speed = 0;
+
+    },
+
+    update(dt) {
+
+        const left =
+            keys.left;
+
+        const right =
+            keys.right;
+
+        if (left) {
+
+            this.vx -=
+                CONFIG.steering * dt;
+
+        }
+
+        if (right) {
+
+            this.vx +=
+                CONFIG.steering * dt;
+
+        }
+
+        if (!left && !right) {
+
+            this.vx *=
+                Math.pow(
+                    .001,
+                    dt
+                );
+
+        }
+
+        this.vx =
+            clamp(
+                this.vx,
+                -250,
+                250
+            );
+
+        this.x +=
+            this.vx * dt;
+
+        const road =
+            getRoadBounds();
+
+        const half =
+            CONFIG.carWidth / 2;
+
+        this.x =
+            clamp(
+                this.x,
+                road.left + half,
+                road.right - half
+            );
+
+        this.speed =
+            lerp(
+                this.speed,
+                CONFIG.playerMaxSpeed +
+                score * 2,
+                dt * 1.5
+            );
+
+    }
+
+};
+
+
+/* ==========================================================
+   ENEMY CARS
+========================================================== */
+
+let enemies = [];
+
+
+const carColors = [
+    "#e53935",
+    "#1e88e5",
+    "#fdd835",
+    "#8e24aa",
+    "#00acc1",
+    "#fb8c00",
+    "#43a047"
+];
+
+
+function spawnEnemy() {
+
+    const road =
+        getRoadBounds();
+
+    const laneWidth =
+        (road.right -
+         road.left) /
+        CONFIG.laneCount;
+
+    const lane =
+        Math.floor(
+            Math.random() *
+            CONFIG.laneCount
+        );
+
+    const x =
+        road.left +
+        laneWidth * lane +
+        laneWidth / 2;
+
+    const speed =
+        random(
+            CONFIG.enemyMinSpeed +
+            score * 2,
+
+            CONFIG.enemyMaxSpeed +
+            score * 3
+        );
+
+    enemies.push({
+
+        x,
+
+        y: -100,
+
+        width:
+            CONFIG.carWidth,
+
+        height:
+            CONFIG.carHeight,
+
+        speed,
+
+        color:
+            carColors[
+                Math.floor(
+                    Math.random() *
+                    carColors.length
+                )
+            ],
+
+        passed: false,
+
+        rotation: 0
+
+    });
+
+}
+
+
+function updateEnemies(dt) {
+
+    const speed =
+        player.speed;
+
+    for (
+        let i = enemies.length - 1;
+        i >= 0;
+        i--
+    ) {
+
+        const enemy =
+            enemies[i];
+
+        enemy.y +=
+            (speed -
+             enemy.speed) *
+            dt;
+
+        /*
+         * This creates the illusion of
+         * the road moving underneath
+         * the player.
+         */
+
+        enemy.y +=
+            100 * dt;
+
+        if (
+            !enemy.passed &&
+            enemy.y >
+            player.y +
+            60
+        ) {
+
+            enemy.passed = true;
+
+            score++;
+
+            document.getElementById(
+                "score"
+            ).textContent =
+                score;
+
+            playScoreSound();
+
+            createParticles(
+                enemy.x,
+                player.y,
+                8,
+                "score"
+            );
+
+        }
+
+        if (
+            enemy.y >
+            H + 120
+        ) {
+
+            enemies.splice(
+                i,
+                1
+            );
+
+        }
+
+    }
+
+}
+
+
+/* ==========================================================
+   ROAD
+========================================================== */
+
+function getRoadBounds() {
+
+    const roadWidth =
+        Math.min(
+            CONFIG.roadWidth,
+            W * .72
+        );
+
+    return {
+
+        left:
+            W / 2 -
+            roadWidth / 2,
+
+        right:
+            W / 2 +
+            roadWidth / 2
+
+    };
+
+}
+
+
+function drawRoad() {
+
+    /*
+     * Grass
+     */
+
+    ctx.fillStyle =
+        "#4caf50";
+
+    ctx.fillRect(
+        0,
+        0,
+        W,
+        H
+    );
+
+
+    /*
+     * Road
+     */
+
+    const road =
+        getRoadBounds();
+
+    const roadGradient =
+        ctx.createLinearGradient(
+            road.left,
+            0,
+            road.right,
+            0
+        );
+
+    roadGradient.addColorStop(
+        0,
+        "#292d32"
+    );
+
+    roadGradient.addColorStop(
+        .5,
+        "#3c4147"
+    );
+
+    roadGradient.addColorStop(
+        1,
+        "#292d32"
+    );
+
+    ctx.fillStyle =
+        roadGradient;
+
+    ctx.fillRect(
+        road.left,
+        0,
+        road.right -
+        road.left,
+        H
+    );
+
+
+    /*
+     * Road edges
+     */
+
+    ctx.fillStyle =
+        "#f5f5f5";
+
+    ctx.fillRect(
+        road.left,
+        0,
+        5,
+        H
+    );
+
+    ctx.fillRect(
+        road.right - 5,
+        0,
+        5,
+        H
+    );
+
+
+    /*
+     * Lane markings
+     */
+
+    const laneWidth =
+        (road.right -
+         road.left) /
+        CONFIG.laneCount;
+
+    roadOffset +=
+        player.speed *
+        0.9 /
+        60;
+
+    for (
+        let lane = 1;
+        lane < CONFIG.laneCount;
+        lane++
+    ) {
+
+        const x =
+            road.left +
+            laneWidth * lane;
+
+        for (
+            let y =
+                -100 +
+                roadOffset %
+                (CONFIG.roadStripeHeight +
+                 CONFIG.roadStripeGap);
+
+            y < H;
+            y +=
+                CONFIG.roadStripeHeight +
+                CONFIG.roadStripeGap
+        ) {
+
+            ctx.fillStyle =
+                "rgba(255,255,255,.75)";
+
+            ctx.fillRect(
+                x - 3,
+                y,
+                6,
+                CONFIG.roadStripeHeight
+            );
+
+        }
+
+    }
+
+
+    /*
+     * Grass details
+     */
+
+    for (
+        let y =
+            -(roadOffset * .5 % 70);
+        y < H;
+        y += 70
+    ) {
+
+        ctx.fillStyle =
+            "#388e3c";
+
+        ctx.fillRect(
+            20,
+            y,
+            20,
+            4
+        );
+
+        ctx.fillRect(
+            W - 40,
+            y + 25,
+            20,
+            4
+        );
+
+    }
+
+}
+
+
+/* ==========================================================
+   CAR DRAWING
+========================================================== */
+
+function drawCar(
+    car,
+    isPlayer = false
+) {
+
+    ctx.save();
+
+    ctx.translate(
+        car.x,
+        car.y
+    );
+
+    if (
+        isPlayer
+    ) {
+
+        ctx.rotate(
+            clamp(
+                player.vx /
+                1000,
+                -.12,
+                .12
+            )
+        );
+
+    }
+
+
+    const w =
+        car.width ||
+        CONFIG.carWidth;
+
+    const h =
+        car.height ||
+        CONFIG.carHeight;
+
+
+    /*
+     * Shadow
+     */
+
+    ctx.fillStyle =
+        "rgba(0,0,0,.3)";
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        3,
+        h * .48,
+        w * .62,
+        h * .48,
+        0,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+
+    /*
+     * Wheels
+     */
+
+    ctx.fillStyle =
+        "#151515";
+
+    ctx.fillRect(
+        -w / 2 - 5,
+        -h / 2 + 14,
+        8,
+        22
+    );
+
+    ctx.fillRect(
+        w / 2 - 3,
+        -h / 2 + 14,
+        8,
+        22
+    );
+
+    ctx.fillRect(
+        -w / 2 - 5,
+        h / 2 - 36,
+        8,
+        22
+    );
+
+    ctx.fillRect(
+        w / 2 - 3,
+        h / 2 - 36,
+        8,
+        22
+    );
+
+
+    /*
+     * Body
+     */
+
+    const gradient =
+        ctx.createLinearGradient(
+            -w / 2,
+            0,
+            w / 2,
+            0
+        );
+
+    gradient.addColorStop(
+        0,
+        darken(car.color, .7)
+    );
+
+    gradient.addColorStop(
+        .35,
+        car.color
+    );
+
+    gradient.addColorStop(
+        .7,
+        lighten(car.color, .2)
+    );
+
+    gradient.addColorStop(
+        1,
+        darken(car.color, .7)
+    );
+
+    ctx.fillStyle =
+        gradient;
+
+    ctx.strokeStyle =
+        "#111";
+
+    ctx.lineWidth =
+        2.5;
+
+    roundRect(
+        ctx,
+        -w / 2,
+        -h / 2,
+        w,
+        h,
+        10
+    );
+
+    ctx.fill();
+
+    ctx.stroke();
+
+
+    /*
+     * Windshield
+     */
+
+    ctx.fillStyle =
+        "#90caf9";
+
+    ctx.strokeStyle =
+        "#263238";
+
+    ctx.lineWidth =
+        2;
+
+    roundRect(
+        ctx,
+        -w * .32,
+        -h * .29,
+        w * .64,
+        h * .23,
+        5
+    );
+
+    ctx.fill();
+
+    ctx.stroke();
+
+
+    /*
+     * Rear windshield
+     */
+
+    ctx.fillStyle =
+        "#64b5f6";
+
+    roundRect(
+        ctx,
+        -w * .31,
+        h * .06,
+        w * .62,
+        h * .18,
+        4
+    );
+
+    ctx.fill();
+
+    ctx.stroke();
+
+
+    /*
+     * Center stripe
+     */
+
+    if (
+        isPlayer
+    ) {
+
+        ctx.fillStyle =
+            "rgba(255,255,255,.8)";
+
+        ctx.fillRect(
+            -3,
+            -h / 2 + 3,
+            6,
+            h - 6
+        );
+
+    }
+
+
+    /*
+     * Headlights
+     */
+
+    ctx.fillStyle =
+        "#fff59d";
+
+    ctx.beginPath();
+
+    ctx.roundRect(
+        -w * .34,
+        -h / 2 + 4,
+        10,
+        7,
+        3
+    );
+
+    ctx.roundRect(
+        w * .34 - 10,
+        -h / 2 + 4,
+        10,
+        7,
+        3
+    );
+
+    ctx.fill();
+
+
+    /*
+     * Rear lights
+     */
+
+    ctx.fillStyle =
+        "#ff1744";
+
+    ctx.fillRect(
+        -w * .34,
+        h / 2 - 11,
+        10,
+        6
+    );
+
+    ctx.fillRect(
+        w * .34 - 10,
+        h / 2 - 11,
+        10,
+        6
+    );
+
+
+    ctx.restore();
+
+}
+
+
+/* ==========================================================
+   PARTICLES
+========================================================== */
+
+let particles = [];
+
+
+function createParticles(
+    x,
+    y,
+    count,
+    type
+) {
+
+    for (
+        let i = 0;
+        i < count;
+        i++
+    ) {
+
+        if (
+            particles.length >
+            CONFIG.maxParticles
+        ) {
+
+            particles.shift();
+
+        }
+
+        const angle =
+            Math.random() *
+            Math.PI *
+            2;
+
+        const speed =
+            random(
+                50,
+                220
+            );
+
+        particles.push({
+
+            x,
+
+            y,
+
+            vx:
+                Math.cos(angle) *
+                speed,
+
+            vy:
+                Math.sin(angle) *
+                speed,
+
+            life:
+                random(
+                    .3,
+                    .8
+                ),
+
+            size:
+                random(
+                    2,
+                    6
+                ),
+
+            type
+
+        });
+
+    }
+
+}
+
+
+function updateParticles(dt) {
+
+    for (
+        let i =
+            particles.length - 1;
+        i >= 0;
+        i--
+    ) {
+
+        const p =
+            particles[i];
+
+        p.life -= dt;
+
+        p.x +=
+            p.vx * dt;
+
+        p.y +=
+            p.vy * dt;
+
+        p.vy +=
+            300 * dt;
+
+        if (
+            p.life <= 0
+        ) {
+
+            particles.splice(
+                i,
+                1
+            );
+
+        }
+
+    }
+
+}
+
+
+function drawParticles() {
+
+    for (
+        const p of particles
+    ) {
+
+        ctx.globalAlpha =
+            clamp(
+                p.life,
+                0,
+                1
+            );
+
+        if (
+            p.type ===
+            "crash"
+        ) {
+
+            ctx.fillStyle =
+                "#ff9800";
+
+        } else if (
+            p.type ===
+            "score"
+        ) {
+
+            ctx.fillStyle =
+                "#fff";
+
+        } else {
+
+            ctx.fillStyle =
+                "#ffd54f";
+
+        }
+
+        ctx.beginPath();
+
+        ctx.arc(
+            p.x,
+            p.y,
+            p.size,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+    }
+
+    ctx.globalAlpha = 1;
+
+}
+
+
+/* ==========================================================
+   COLLISION
+========================================================== */
+
+function collision(
+    a,
+    b
+) {
+
+    const padding = 7;
+
+    return (
+        a.x - a.width / 2 + padding <
+        b.x + b.width / 2 - padding &&
+
+        a.x + a.width / 2 - padding >
+        b.x - b.width / 2 + padding &&
+
+        a.y - a.height / 2 + padding <
+        b.y + b.height / 2 - padding &&
+
+        a.y + a.height / 2 - padding >
+        b.y - b.height / 2 + padding
+    );
+
+}
+
+
+function checkCollisions() {
+
+    const p = {
+
+        x:
+            player.x,
+
+        y:
+            player.y,
+
+        width:
+            CONFIG.carWidth,
+
+        height:
+            CONFIG.carHeight
+
+    };
+
+
+    for (
+        let i =
+            enemies.length - 1;
+        i >= 0;
+        i--
+    ) {
+
+        const enemy =
+            enemies[i];
+
+        if (
+            collision(
+                p,
+                enemy
+            )
+        ) {
+
+            enemies.splice(
+                i,
+                1
+            );
+
+            crash();
+
+            break;
+
+        }
+
+    }
+
+}
+
+
+/* ==========================================================
+   CRASH
+========================================================== */
+
+function crash() {
+
+    lives--;
+
+    shake = 18;
+
+    createParticles(
+        player.x,
+        player.y,
+        35,
+        "crash"
+    );
+
+    playCrashSound();
+
+    updateLives();
+
+
+    if (
+        lives <= 0
+    ) {
+
+        endGame();
+
+    } else {
+
+        player.x =
+            W / 2;
+
+        player.vx = 0;
+
+    }
+
+}
+
+
+/* ==========================================================
+   GAME FLOW
+========================================================== */
+
+function resetGame() {
+
+    score = 0;
+
+    lives = 3;
+
+    enemies = [];
+
+    particles = [];
+
+    spawnTimer = 0;
+
+    roadOffset = 0;
+
+    shake = 0;
+
+    player.reset();
+
+    updateHUD();
+
+}
+
+
+function startGame() {
+
+    initAudio();
+
+    resetGame();
+
+    state =
+        STATE.PLAYING;
+
+    paused = false;
+
+    document
+        .getElementById(
+            "startScreen"
+        )
+        .classList.add(
+            "hidden"
+        );
+
+    document
+        .getElementById(
+            "gameOver"
+        )
+        .classList.add(
+            "hidden"
+        );
+
+    playEngineStart();
+
+}
+
+
+function endGame() {
+
+    state =
+        STATE.GAMEOVER;
+
+    if (
+        score > best
+    ) {
+
+        best = score;
+
+        localStorage.setItem(
+            "highwayRushBest",
+            best
+        );
+
+    }
+
+    document.getElementById(
+        "finalScore"
+    ).textContent =
+        score;
+
+    document.getElementById(
+        "bestScore"
+    ).textContent =
+        best;
+
+    playGameOverSound();
+
+}
+
+
+/* ==========================================================
+   HUD
+========================================================== */
+
+function updateHUD() {
+
+    document.getElementById(
+        "score"
+    ).textContent =
+        score;
+
+    document.getElementById(
+        "speed"
+    ).textContent =
+        "SPEED: " +
+        Math.round(
+            player.speed
+        );
+
+    updateLives();
+
+}
+
+
+function updateLives() {
+
+    document.getElementById(
+        "lives"
+    ).textContent =
+        "❤️".repeat(
+            Math.max(
+                0,
+                lives
+            )
+        );
+
+}
+
+
+/* ==========================================================
+   INPUT
+========================================================== */
+
+const keys = {
+
+    left: false,
+
+    right: false
+
+};
+
+
+window.addEventListener(
+    "keydown",
+    e => {
+
+        if (
+            e.key ===
+            "ArrowLeft" ||
+            e.key.toLowerCase() ===
+            "a"
+        ) {
+
+            e.preventDefault();
+
+            keys.left = true;
+
+        }
+
+        if (
+            e.key ===
+            "ArrowRight" ||
+            e.key.toLowerCase() ===
+            "d"
+        ) {
+
+            e.preventDefault();
+
+            keys.right = true;
+
+        }
+
+        if (
+            e.code ===
+            "Space"
+        ) {
+
+            e.preventDefault();
+
+            if (
+                state !==
+                STATE.PLAYING
+            ) {
+
+                startGame();
+
+            }
+
+        }
+
+        if (
+            e.key.toLowerCase() ===
+            "p"
+        ) {
+
+            togglePause();
+
+        }
+
+    }
+);
+
+
+window.addEventListener(
+    "keyup",
+    e => {
+
+        if (
+            e.key ===
+            "ArrowLeft" ||
+            e.key.toLowerCase() ===
+            "a"
+        ) {
+
+            keys.left = false;
+
+        }
+
+        if (
+            e.key ===
+            "ArrowRight" ||
+            e.key.toLowerCase() ===
+            "d"
+        ) {
+
+            keys.right = false;
+
+        }
+
+    }
+);
+
+
+/* ==========================================================
+   TOUCH CONTROLS
+========================================================== */
+
+function holdButton(
+    element,
+    direction
+) {
+
+    element.addEventListener(
+        "touchstart",
+        e => {
+
+            e.preventDefault();
+
+            initAudio();
+
+            keys[direction] = true;
+
+        },
+        {
+            passive: false
+        }
+    );
+
+    element.addEventListener(
+        "touchend",
+        e => {
+
+            e.preventDefault();
+
+            keys[direction] = false;
+
+        },
+        {
+            passive: false
+        }
+    );
+
+    element.addEventListener(
+        "touchcancel",
+        () => {
+
+            keys[direction] = false;
+
+        }
+    );
+
+}
+
+
+holdButton(
+    document.getElementById(
+        "leftBtn"
+    ),
+    "left"
+);
+
+holdButton(
+    document.getElementById(
+        "rightBtn"
+    ),
+    "right"
+);
+
+
+/* ==========================================================
+   BUTTONS
+========================================================== */
+
+document.getElementById(
+    "start"
+).addEventListener(
+    "click",
+    startGame
+);
+
+document.getElementById(
+    "restart"
+).addEventListener(
+    "click",
+    startGame
+);
+
+document.getElementById(
+    "pause"
+).addEventListener(
+    "click",
+    togglePause
+);
+
+
+function togglePause() {
+
+    if (
+        state !==
+        STATE.PLAYING
+    )
+        return;
+
+    paused =
+        !paused;
+
+    document
+        .getElementById(
+            "pauseOverlay"
+        )
+        .classList.toggle(
+            "show",
+            paused
+        );
+
+}
+
+
+/* ==========================================================
+   SOUND SYSTEM
+========================================================== */
+
+let audioContext = null;
+
+let muted = false;
+
+let engineOsc = null;
+
+let engineGain = null;
+
+
+function initAudio() {
+
+    if (
+        !audioContext
+    ) {
+
+        try {
+
+            audioContext =
+                new (
+                    window.AudioContext ||
+                    window.webkitAudioContext
+                )();
+
+        } catch (
+            error
+        ) {
+
+            return;
+
+        }
+
+    }
+
+    if (
+        audioContext.state ===
+        "suspended"
+    ) {
+
+        audioContext.resume();
+
+    }
+
+}
+
+
+function tone(
+    frequency,
+    duration,
+    type = "sine",
+    volume = .06
+) {
+
+    if (
+        muted ||
+        !audioContext
+    )
+        return;
+
+    const osc =
+        audioContext.createOscillator();
+
+    const gain =
+        audioContext.createGain();
+
+    osc.type =
+        type;
+
+    osc.frequency.value =
+        frequency;
+
+    gain.gain.setValueAtTime(
+        volume,
+        audioContext.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        .001,
+        audioContext.currentTime +
+        duration
+    );
+
+    osc.connect(gain);
+
+    gain.connect(
+        audioContext.destination
+    );
+
+    osc.start();
+
+    osc.stop(
+        audioContext.currentTime +
+        duration
+    );
+
+}
+
+
+function playEngineStart() {
+
+    tone(
+        90,
+        .18,
+        "sawtooth",
+        .07
+    );
+
+    setTimeout(
+        () =>
+            tone(
+                140,
+                .2,
+                "sawtooth",
+                .05
+            ),
+        120
+    );
+
+}
+
+
+function playScoreSound() {
+
+    tone(
+        650,
+        .07,
+        "square",
+        .045
+    );
+
+    setTimeout(
+        () =>
+            tone(
+                900,
+                .09,
+                "square",
+                .04
+            ),
+        60
+    );
+
+}
+
+
+function playCrashSound() {
+
+    tone(
+        90,
+        .3,
+        "sawtooth",
+        .12
+    );
+
+    setTimeout(
+        () =>
+            tone(
+                45,
+                .4,
+                "sawtooth",
+                .09
+            ),
+        70
+    );
+
+}
+
+
+function playGameOverSound() {
+
+    tone(
+        220,
+        .15,
+        "triangle",
+        .07
+    );
+
+    setTimeout(
+        () =>
+            tone(
+                120,
+                .3,
+                "triangle",
+                .06
+            ),
+        150
+    );
+
+}
+
+
+/*
+ * Continuous engine sound
+ */
+
+function updateEngineSound() {
+
+    if (
+        muted ||
+        !audioContext ||
+        state !== STATE.PLAYING
+    )
+        return;
+
+    if (
+        !engineOsc
+    ) {
+
+        engineOsc =
+            audioContext.createOscillator();
+
+        engineGain =
+            audioContext.createGain();
+
+        engineOsc.type =
+            "sawtooth";
+
+        engineOsc.frequency.value =
+            70;
+
+        engineGain.gain.value =
+            .018;
+
+        engineOsc.connect(
+            engineGain
+        );
+
+        engineGain.connect(
+            audioContext.destination
+        );
+
+        engineOsc.start();
+
+    }
+
+    engineOsc.frequency.value =
+        65 +
+        player.speed *
+        .12;
+
+}
+
+
+function stopEngine() {
+
+    if (
+        engineOsc
+    ) {
+
+        try {
+
+            engineOsc.stop();
+
+        } catch {}
+
+        engineOsc =
+            null;
+
+        engineGain =
+            null;
+
+    }
+
+}
+
+
+document.getElementById(
+    "sound"
+).addEventListener(
+    "click",
+    () => {
+
+        muted =
+            !muted;
+
+        document.getElementById(
+            "sound"
+        ).textContent =
+            muted
+                ? "🔇"
+                : "🔊";
+
+        if (
+            muted
+        ) {
+
+            stopEngine();
+
+        }
+
+    }
+);
+
+
+/* ==========================================================
+   MAIN UPDATE
+========================================================== */
+
+function update(dt) {
+
+    if (
+        state !==
+        STATE.PLAYING ||
+        paused
+    )
+        return;
+
+
+    player.update(dt);
+
+    spawnTimer += dt;
+
+    const interval =
+        Math.max(
+            .42,
+            CONFIG.spawnInterval -
+            score * .012
+        );
+
+    if (
+        spawnTimer >=
+        interval
+    ) {
+
+        spawnTimer = 0;
+
+        spawnEnemy();
+
+    }
+
+    updateEnemies(dt);
+
+    updateParticles(dt);
+
+    checkCollisions();
+
+    updateHUD();
+
+    updateEngineSound();
+
+}
+
+
+/* ==========================================================
+   RENDER
+========================================================== */
+
+function render() {
+
+    ctx.save();
+
+    if (
+        shake > 0
+    ) {
+
+        ctx.translate(
+            random(
+                -shake,
+                shake
+            ),
+            random(
+                -shake,
+                shake
+            )
+        );
+
+        shake *= .86;
+
+        if (
+            shake < .1
+        ) {
+
+            shake = 0;
+
+        }
+
+    }
+
+
+    drawRoad();
+
+
+    /*
+     * Roadside poles
+     */
+
+    const road =
+        getRoadBounds();
+
+    for (
+        let y =
+            -50 +
+            roadOffset %
+            120;
+        y < H;
+        y += 120
+    ) {
+
+        ctx.fillStyle =
+            "#eeeeee";
+
+        ctx.fillRect(
+            road.left - 20,
+            y,
+            6,
+            30
+        );
+
+        ctx.fillRect(
+            road.right + 14,
+            y + 50,
+            6,
+            30
+        );
+
+    }
+
+
+    /*
+     * Enemy cars
+     */
+
+    for (
+        const enemy of enemies
+    ) {
+
+        drawCar(
+            enemy
+        );
+
+    }
+
+
+    /*
+     * Player
+     */
+
+    drawCar(
+        {
+            x:
+                player.x,
+
+            y:
+                player.y,
+
+            width:
+                CONFIG.carWidth,
+
+            height:
+                CONFIG.carHeight,
+
+            color:
+                "#e53935"
+
+        },
+        true
+    );
+
+
+    drawParticles();
+
+    ctx.restore();
+
+}
+
+
+/* ==========================================================
+   GAME LOOP
+========================================================== */
+
+function loop(now) {
+
+    const dt =
+        Math.min(
+            .035,
+            (now -
+             lastTime) /
+            1000
+        );
+
+    lastTime =
+        now;
+
+    update(dt);
+
+    render();
+
+    requestAnimationFrame(
+        loop
+    );
+
+}
+
+
+/* ==========================================================
+   UTILITY FUNCTIONS
+========================================================== */
+
+function random(
+    min,
+    max
+) {
+
+    return (
+        Math.random() *
+        (max - min) +
+        min
+    );
+
+}
+
+
+function clamp(
+    value,
+    min,
+    max
+) {
+
+    return Math.max(
+        min,
+        Math.min(
+            max,
+            value
+        )
+    );
+
+}
+
+
+function lerp(
+    a,
+    b,
+    t
+) {
+
+    return (
+        a +
+        (b - a) *
+        Math.min(
+            1,
+            t
+        )
+    );
+
+}
+
+
+function roundRect(
+    context,
+    x,
+    y,
+    width,
+    height,
+    radius
+) {
+
+    context.beginPath();
+
+    context.roundRect(
+        x,
+        y,
+        width,
+        height,
+        radius
+    );
+
+}
+
+
+function lighten(
+    hex,
+    amount
+) {
+
+    return adjustColor(
+        hex,
+        amount
+    );
+
+}
+
+
+function darken(
+    hex,
+    amount
+) {
+
+    return adjustColor(
+        hex,
+        -amount
+    );
+
+}
+
+
+function adjustColor(
+    hex,
+    amount
+) {
+
+    let color =
+        hex.replace(
+            "#",
+            ""
+        );
+
+    let num =
+        parseInt(
+            color,
+            16
+        );
+
+    let r =
+        (num >> 16) & 255;
+
+    let g =
+        (num >> 8) & 255;
+
+    let b =
+        num & 255;
+
+    r =
+        clamp(
+            r +
+            amount * 255,
+            0,
+            255
+        );
+
+    g =
+        clamp(
+            g +
+            amount * 255,
+            0,
+            255
+        );
+
+    b =
+        clamp(
+            b +
+            amount * 255,
+            0,
+            255
+        );
+
+    return (
+        "#" +
+        (
+            (1 << 24) +
+            (Math.round(r) << 16) +
+            (Math.round(g) << 8) +
+            Math.round(b)
+        )
+        .toString(16)
+        .slice(1)
+    );
+
+}
+
+
+/* ==========================================================
+   INITIALIZE
+========================================================== */
+
+player.reset();
+
+updateHUD();
+
+requestAnimationFrame(
+    loop
+);
+
+</script>
+
+</body>
+</html>
